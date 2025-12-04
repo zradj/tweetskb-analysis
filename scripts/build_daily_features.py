@@ -1,4 +1,5 @@
 from pyspark.sql import SparkSession, functions as F
+import sys
 
 spark = (
     SparkSession.builder
@@ -10,7 +11,7 @@ spark = (
     .getOrCreate()
 )
 
-path = "datasets/month_2023-06.n3"
+path = sys.argv[1]
 
 lines = spark.read.text(path).toDF("line")
 
@@ -169,7 +170,7 @@ daily_features = (
     .write
     .option("header", "true")
     .mode("overwrite")
-    .csv("output/daily_features_2023-06")
+    .csv(f"output/daily_features_{path.removeprefix('datasets/month_').removesuffix('.n3')}")
 )
 
 spark.stop()

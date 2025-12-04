@@ -1,19 +1,24 @@
 import glob
 import pandas as pd
 from sklearn.ensemble import IsolationForest
+from pathlib import Path
 import matplotlib.pyplot as plt
 
-# 1) Find the CSV Spark wrote
-csv_files = glob.glob("output/daily_counts_2023-06/part-*.csv")
-if not csv_files:
-    raise FileNotFoundError("No CSV found in output/daily_counts_2023-06")
-csv_path = csv_files[0]
+output_dir = Path('output')
 
-print(f"Using CSV: {csv_path}")
+df = None
 
-# 2) Load into pandas
-df = pd.read_csv(csv_path)
+for entry in output_dir.iterdir():
+    if entry.is_dir():
+        csv_files = entry.glob('part-*.csv')
+        for path in csv_files:
+            if df is None:
+                df = pd.read_csv(path)
+                continue
+            df = pd.concat([df, pd.read_csv(path)])
+
 df["date"] = pd.to_datetime(df["date"])
+df = df.sort_values(by='date')
 
 print("Data:")
 print(df)
@@ -36,9 +41,9 @@ df.to_csv("output/daily_counts_with_anomalies.csv", index=False)
 
 # 6) Plot (optional but nice for report)
 plt.figure()
-plt.plot(df["date"], df["tweet_count"], marker="o")
+plt.plot(df["date"], df["tweet_count"], zorder=1)
 anomalies = df[df["anomaly"] == -1]
-plt.scatter(anomalies["date"], anomalies["tweet_count"], marker="x")
+plt.scatter(anomalies["date"], anomalies["tweet_count"], s=50, marker="*", zorder=2)
 plt.xticks(rotation=45)
 plt.tight_layout()
 plt.savefig("output/daily_anomalies_plot.png")

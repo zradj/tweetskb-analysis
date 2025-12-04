@@ -2,16 +2,24 @@ import glob
 import pandas as pd
 from sklearn.ensemble import IsolationForest
 import matplotlib.pyplot as plt
+from pathlib import Path
+import sys
 
-# 1) Load daily features CSV
-csv_files = glob.glob("output/daily_features_2023-06/part-*.csv")
-if not csv_files:
-    raise FileNotFoundError("No CSV found in output/daily_features_2023-06")
-csv_path = csv_files[0]
+output_dir = Path('output')
 
-print(f"Using CSV: {csv_path}")
-df = pd.read_csv(csv_path)
+df = None
+
+for entry in output_dir.iterdir():
+    if entry.is_dir():
+        csv_files = entry.glob('part-*.csv')
+        for path in csv_files:
+            if df is None:
+                df = pd.read_csv(path)
+                continue
+            df = pd.concat([df, pd.read_csv(path)])
+
 df["date"] = pd.to_datetime(df["date"])
+df = df.sort_values(by='date')
 
 print("Data:")
 print(df)
@@ -42,14 +50,16 @@ print(df)
 df.to_csv("output/daily_features_with_anomalies.csv", index=False)
 
 # 4) Simple visualization: tweet_count with anomalies marked
-plt.figure()
-plt.plot(df["date"], df["tweet_count"], marker="o", label="tweet_count")
+plt.figure(figsize=(25, 15))
+plt.plot(df["date"], df["tweet_count"], label="tweet_count", zorder=1)
 anom = df[df["anomaly"] == -1]
-plt.scatter(anom["date"], anom["tweet_count"], marker="x", label="anomaly")
+plt.scatter(anom["date"], anom["tweet_count"], marker="*", s=50, label="anomaly", zorder=2)
 plt.xticks(rotation=45)
 plt.legend()
 plt.tight_layout()
 plt.savefig("output/daily_features_anomalies.png")
+
+print(df[df['anomaly'] == -1])
 
 print("\nSaved:")
 print("  output/daily_features_with_anomalies.csv")
