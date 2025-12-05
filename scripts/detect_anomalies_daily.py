@@ -5,10 +5,11 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 
 output_dir = Path('output')
+output_glob = output_dir.glob('daily_counts_*')
 
 df = None
 
-for entry in output_dir.iterdir():
+for entry in output_glob:
     if entry.is_dir():
         csv_files = entry.glob('part-*.csv')
         for path in csv_files:
