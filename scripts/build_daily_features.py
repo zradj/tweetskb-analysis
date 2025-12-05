@@ -1,5 +1,12 @@
 from pyspark.sql import SparkSession, functions as F
+import os
 import sys
+
+path = sys.argv[1]
+
+if os.path.exists(f'output/daily_features_ensemble_{path.removeprefix('datasets/month_').removesuffix('.n3')}'):
+    print(f'{path} is already done')
+    sys.exit(0)
 
 spark = (
     SparkSession.builder
@@ -10,8 +17,6 @@ spark = (
     .config("spark.sql.shuffle.partitions", "4")
     .getOrCreate()
 )
-
-path = sys.argv[1]
 
 lines = spark.read.text(path).toDF("line")
 
@@ -69,7 +74,6 @@ emotions = (
     .withColumn("intensity", F.col("intensity_str").cast("double"))
 )
 
-# Split into positive/negative
 pos_emotions = (
     emotions
     .filter(F.col("emotion_type") == "positive-emotion")
@@ -162,15 +166,14 @@ daily_features = (
     .orderBy("date")
 )
 
-# daily_features.show(40, truncate=False)
-
+out_dir = f"output/daily_features_ensemble_{path.removeprefix('datasets/month_').removesuffix('.n3')}"
 (
     daily_features
     .coalesce(1)
     .write
     .option("header", "true")
     .mode("overwrite")
-    .csv(f"output/daily_features_{path.removeprefix('datasets/month_').removesuffix('.n3')}")
+    .csv(out_dir)
 )
 
 spark.stop()
