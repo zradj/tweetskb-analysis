@@ -105,7 +105,7 @@ df['z_too_big'] = df['z_too_big'].astype(int)
 df['ensemble_score'] = (df['isof_score'] + df['lof_score'] + df['pca_score'] + df['z_too_big']) / 4.0
 
 # detect anomalies based on where the score is >= 0.5
-df['anomaly'] = (df['ensemble_score'] >= 0.5).astype(int)
+df['anomaly'] = (df['ensemble_score'] >= 0.2).astype(int)
 
 out_csv = output_dir / "daily_features_ensemble.csv"
 df.to_csv(out_csv, index=False)
